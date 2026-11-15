@@ -1752,25 +1752,6 @@ class AppStateProvider extends ChangeNotifier with WidgetsBindingObserver {
     _maybeShowNextPendingRide();
   }
 
-  // Reflects a successful WalletRepository.redeemGiftCredits() call: the
-  // redemption itself already happened server-side, this just updates the
-  // locally-tracked wallet balance/history to match.
-  void creditWalletFromGiftRedemption(double amount) {
-    _captainWalletBalance += amount;
-    _captainTransactions.insert(
-      0,
-      WalletTransaction(
-        id: 'tx_gift_${DateTime.now().millisecondsSinceEpoch}',
-        amount: amount,
-        type: TransactionType.reward,
-        title: 'تحويل من مكافأتي',
-        date: DateTime.now().toString().substring(0, 16),
-        isCredit: true,
-      ),
-    );
-    notifyListeners();
-  }
-
   // Reflects a successful WalletRepository.submitRechargeRequest() Bpay
   // call: the wallet was already credited server-side (see
   // credit_captain_wallet_from_bpay), this just updates the locally-tracked
@@ -1832,8 +1813,8 @@ class AppStateProvider extends ChangeNotifier with WidgetsBindingObserver {
   // Re-fetches the captain's real transaction history from
   // captain_wallet_ledger (see 0028_fix_wallet_ledger_insert.sql) so it
   // survives an app restart - _captainTransactions used to be populated
-  // purely in-memory (only from creditWalletFromGiftRedemption/
-  // creditWalletFromBpayRecharge/the trip commission debit above), so a
+  // purely in-memory (only from creditWalletFromBpayRecharge/the trip
+  // commission debit above), so a
   // fresh app launch always showed an empty "لا توجد عمليات سابقة" list
   // even though real rows existed server-side. Safe to call repeatedly
   // (login, and every time the wallet tab opens).
