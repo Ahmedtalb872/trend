@@ -39,7 +39,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       appBar: AppBar(
-        title: const Text('المسابقات وترتيب الكباتن'),
+        title: const Text('ترتيب الكباتن'),
         bottom: TabBar(
           controller: _tabController,
           indicatorColor: Colors.white,
