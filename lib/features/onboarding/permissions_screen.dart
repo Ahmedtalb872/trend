@@ -168,69 +168,87 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 12),
-              const Center(child: AppLogo(width: 88)),
-              const SizedBox(height: 24),
-              const Text(
-                'قبل ما نبدأ...',
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.darkText,
-                  fontFamily: 'El Messiri',
+        child: Column(
+          children: [
+            // Scrolls independently of the "متابعة" button below - a fixed
+            // Spacer()-pushed button used to overflow off the bottom of the
+            // screen (invisible, not just hard to reach) on shorter devices,
+            // or on any device once enough optional cards were showing at
+            // once (the overlay-permission card plus an OEM warning card
+            // easily doesn't fit together on a small screen). Pinning the
+            // button outside the scroll area instead keeps it in the same
+            // place on every device, regardless of content height.
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 12),
+                    const Center(child: AppLogo(width: 88)),
+                    const SizedBox(height: 24),
+                    const Text(
+                      'قبل ما نبدأ...',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.darkText,
+                        fontFamily: 'El Messiri',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      'فعّل هاتين الصلاحيتين لتحصل على أفضل تجربة ككابتن.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: AppColors.secondaryText,
+                        fontFamily: 'El Messiri',
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+                    _buildPermissionCard(
+                      icon: Icons.location_on_rounded,
+                      title: 'تفعيل الموقع',
+                      description:
+                          'لعرض المشاوير القريبة منك وتتبع مسار الرحلة على الخريطة.',
+                      granted: locationGranted,
+                      onPressed: _requestLocation,
+                    ),
+                    const SizedBox(height: 16),
+                    _buildPermissionCard(
+                      icon: Icons.notifications_active_rounded,
+                      title: 'تفعيل الإشعارات',
+                      description: 'لتنبيهك فورًا عند وصول طلب مشوار جديد.',
+                      granted: notificationGranted,
+                      onPressed: _requestNotification,
+                    ),
+                    if (_overlayGranted != null) ...[
+                      const SizedBox(height: 16),
+                      _buildPermissionCard(
+                        icon: Icons.picture_in_picture_alt_rounded,
+                        title: 'الظهور فوق التطبيقات الأخرى',
+                        description:
+                            'ليصلك تنبيه المشوار حتى لو كان هاتفك مفتوحًا على تطبيق آخر.',
+                        granted: _overlayGranted!,
+                        onPressed: TripOverlay.requestPermission,
+                      ),
+                    ],
+                    if (_oemLabel != null) ...[
+                      const SizedBox(height: 16),
+                      _buildOemCard(_oemLabel!),
+                    ],
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              const Text(
-                'فعّل هاتين الصلاحيتين لتحصل على أفضل تجربة ككابتن.',
-                style: TextStyle(
-                  fontSize: 13,
-                  color: AppColors.secondaryText,
-                  fontFamily: 'El Messiri',
-                ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+              child: ElevatedButton(
+                onPressed: _continue,
+                child: const Text('متابعة'),
               ),
-              const SizedBox(height: 28),
-              _buildPermissionCard(
-                icon: Icons.location_on_rounded,
-                title: 'تفعيل الموقع',
-                description:
-                    'لعرض المشاوير القريبة منك وتتبع مسار الرحلة على الخريطة.',
-                granted: locationGranted,
-                onPressed: _requestLocation,
-              ),
-              const SizedBox(height: 16),
-              _buildPermissionCard(
-                icon: Icons.notifications_active_rounded,
-                title: 'تفعيل الإشعارات',
-                description: 'لتنبيهك فورًا عند وصول طلب مشوار جديد.',
-                granted: notificationGranted,
-                onPressed: _requestNotification,
-              ),
-              if (_overlayGranted != null) ...[
-                const SizedBox(height: 16),
-                _buildPermissionCard(
-                  icon: Icons.picture_in_picture_alt_rounded,
-                  title: 'الظهور فوق التطبيقات الأخرى',
-                  description:
-                      'ليصلك تنبيه المشوار حتى لو كان هاتفك مفتوحًا على تطبيق آخر.',
-                  granted: _overlayGranted!,
-                  onPressed: TripOverlay.requestPermission,
-                ),
-              ],
-              if (_oemLabel != null) ...[
-                const SizedBox(height: 16),
-                _buildOemCard(_oemLabel!),
-              ],
-              const Spacer(),
-              ElevatedButton(onPressed: _continue, child: const Text('متابعة')),
-              const SizedBox(height: 8),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
