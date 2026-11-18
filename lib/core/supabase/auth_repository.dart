@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:typed_data';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -45,11 +46,13 @@ class AuthRepository {
   }) async {
     _requireConfigured();
     try {
-      await _client.auth.signUp(
-        phone: phone,
-        password: password,
-        data: {'full_name': fullName, 'phone': phone, 'role': 'captain'},
-      );
+      await _client.auth
+          .signUp(
+            phone: phone,
+            password: password,
+            data: {'full_name': fullName, 'phone': phone, 'role': 'captain'},
+          )
+          .timeout(_networkTimeout, onTimeout: _throwTimeout);
     } on AuthException catch (e) {
       throw AppAuthException(_translateAuthError(e));
     }
@@ -57,28 +60,44 @@ class AuthRepository {
 
   /// Confirms the phone number for an account created by
   /// [signUpWithPassword], completing the sign-up.
+  ///
+  /// Both calls below are timeout-bounded - without this, a dropped
+  /// connection at the exact moment a captain submits the SMS code left
+  /// the "تحقق" button spinning forever with no way out: the sheet above
+  /// is deliberately non-dismissible/non-draggable (so a captain can't
+  /// accidentally lose their place mid-signup), and its own cancel button
+  /// is disabled while a verification is in flight - so a request that
+  /// never resolves looked exactly like the whole app had frozen, with no
+  /// escape except force-quitting.
   Future<Map<String, dynamic>> verifySignUpOtp({
     required String phone,
     required String code,
   }) async {
     _requireConfigured();
     try {
-      final response = await _client.auth.verifyOTP(
-        phone: phone,
-        token: code,
-        type: OtpType.sms,
-      );
+      final response = await _client.auth
+          .verifyOTP(phone: phone, token: code, type: OtpType.sms)
+          .timeout(_networkTimeout, onTimeout: _throwTimeout);
 
       final user = response.user;
       if (user == null) {
         throw AppAuthException('رمز التحقق غير صحيح.');
       }
 
-      return await getProfile(user.id);
+      return await getProfile(user.id).timeout(
+        _networkTimeout,
+        onTimeout: _throwTimeout,
+      );
     } on AuthException catch (e) {
       throw AppAuthException(_translateAuthError(e));
     }
   }
+
+  static const _networkTimeout = Duration(seconds: 20);
+
+  static Never _throwTimeout() => throw AppAuthException(
+        'انتهت مهلة الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى.',
+      );
 
   /// Logs an existing captain in with their phone + password. No SMS needed.
   Future<Map<String, dynamic>> signInWithPassword({
@@ -87,15 +106,17 @@ class AuthRepository {
   }) async {
     _requireConfigured();
     try {
-      final response = await _client.auth.signInWithPassword(
-        phone: phone,
-        password: password,
-      );
+      final response = await _client.auth
+          .signInWithPassword(phone: phone, password: password)
+          .timeout(_networkTimeout, onTimeout: _throwTimeout);
       final user = response.user;
       if (user == null) {
         throw AppAuthException('تعذر تسجيل الدخول.');
       }
-      return await getProfile(user.id);
+      return await getProfile(user.id).timeout(
+        _networkTimeout,
+        onTimeout: _throwTimeout,
+      );
     } on AuthException catch (e) {
       throw AppAuthException(_translateAuthError(e));
     }
@@ -465,7 +486,9 @@ class AuthRepository {
   Future<void> sendPasswordResetOtp(String phone) async {
     _requireConfigured();
     try {
-      await _client.auth.signInWithOtp(phone: phone, shouldCreateUser: false);
+      await _client.auth
+          .signInWithOtp(phone: phone, shouldCreateUser: false)
+          .timeout(_networkTimeout, onTimeout: _throwTimeout);
     } on AuthException catch (e) {
       throw AppAuthException(_translateAuthError(e));
     }
@@ -483,15 +506,15 @@ class AuthRepository {
   }) async {
     _requireConfigured();
     try {
-      final response = await _client.auth.verifyOTP(
-        phone: phone,
-        token: code,
-        type: OtpType.sms,
-      );
+      final response = await _client.auth
+          .verifyOTP(phone: phone, token: code, type: OtpType.sms)
+          .timeout(_networkTimeout, onTimeout: _throwTimeout);
       if (response.user == null) {
         throw AppAuthException('تعذر التحقق من الرمز.');
       }
-      await _client.auth.updateUser(UserAttributes(password: newPassword));
+      await _client.auth
+          .updateUser(UserAttributes(password: newPassword))
+          .timeout(_networkTimeout, onTimeout: _throwTimeout);
     } on AuthException catch (e) {
       throw AppAuthException(_translateAuthError(e));
     } finally {
