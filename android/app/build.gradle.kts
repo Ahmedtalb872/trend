@@ -54,6 +54,17 @@ android {
                 keyPassword = keystoreProperties["keyPassword"] as String
                 storeFile = file(keystoreProperties["storeFile"] as String)
                 storePassword = keystoreProperties["storePassword"] as String
+                // AGP skips the older V1 (JAR) signature by default once
+                // minSdk reaches 24, since V2 alone covers Android 7+. Some
+                // real devices and OEM installers (older Android, some
+                // custom ROMs/Samsung-type skins) still check for a V1
+                // signature before anything else and reject a V2/V3-only
+                // APK outright as "the package appears to be invalid" even
+                // though the file itself isn't corrupt. Forcing all three
+                // on keeps the APK installable everywhere.
+                enableV1Signing = true
+                enableV2Signing = true
+                enableV3Signing = true
             }
         }
     }
