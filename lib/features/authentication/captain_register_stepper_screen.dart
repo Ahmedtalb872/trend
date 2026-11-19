@@ -162,124 +162,131 @@ class _CaptainRegisterStepperScreenState
     }
   }
 
-  /// Shows the SMS code entry sheet, returns true once verified (and stores
+  /// Shows the SMS code entry screen, returns true once verified (and stores
   /// the now-created/logged-in profile in [_registeredProfile]).
+  ///
+  /// A full screen with the code boxes near the top, not a bottom sheet: in
+  /// mobile browsers the focused field sat at the bottom of the screen, so
+  /// the browser panned the page up by the keyboard height while the sheet
+  /// also lifted itself by the keyboard height - pushing the whole sheet
+  /// off the top of the screen.
   Future<bool> _showOtpSheet() async {
     final otpKey = GlobalKey<OtpCodeInputState>();
     String otpCode = '';
-    final result = await showModalBottomSheet<bool>(
-      context: context,
-      isScrollControlled: true,
-      isDismissible: false,
-      enableDrag: false,
-      backgroundColor: AppColors.background,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        bool isVerifying = false;
-        String? error;
-        return StatefulBuilder(
-          builder: (sheetContext, setSheetState) {
-            return Padding(
-              padding: EdgeInsets.only(
-                left: 24,
-                right: 24,
-                top: 24,
-                bottom: MediaQuery.of(sheetContext).viewInsets.bottom + 24,
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'أدخل رمز التحقق',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 17,
-                      fontFamily: 'El Messiri',
-                      color: AppColors.darkText,
-                    ),
+    final result = await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (sheetContext) {
+          bool isVerifying = false;
+          String? error;
+          return StatefulBuilder(
+            builder: (sheetContext, setSheetState) {
+              return PopScope(
+                canPop: !isVerifying,
+                child: Scaffold(
+                  backgroundColor: AppColors.background,
+                  appBar: AppBar(
+                    title: const Text('تأكيد رقم الهاتف'),
+                    automaticallyImplyLeading: false,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    'أرسلنا رمزًا برسالة نصية إلى $_fullPhone',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.secondaryText,
-                      fontFamily: 'El Messiri',
-                    ),
-                  ),
-                  const SizedBox(height: 22),
-                  OtpCodeInput(
-                    key: otpKey,
-                    onChanged: (code) => otpCode = code,
-                  ),
-                  if (error != null) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      error!,
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.error,
-                        fontSize: 12,
-                        fontFamily: 'El Messiri',
+                  body: SafeArea(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.fromLTRB(24, 32, 24, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'أدخل رمز التحقق',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 17,
+                              fontFamily: 'El Messiri',
+                              color: AppColors.darkText,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            'أرسلنا رمزًا برسالة نصية إلى $_fullPhone',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.secondaryText,
+                              fontFamily: 'El Messiri',
+                            ),
+                          ),
+                          const SizedBox(height: 22),
+                          OtpCodeInput(
+                            key: otpKey,
+                            onChanged: (code) => otpCode = code,
+                          ),
+                          if (error != null) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              error!,
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: AppColors.error,
+                                fontSize: 12,
+                                fontFamily: 'El Messiri',
+                              ),
+                            ),
+                          ],
+                          const SizedBox(height: 20),
+                          NeumorphicButton(
+                            label: 'تحقق',
+                            isLoading: isVerifying,
+                            onPressed: isVerifying
+                                ? null
+                                : () async {
+                                    if (otpCode.trim().length < 4) {
+                                      setSheetState(
+                                        () => error = 'أدخل رمز التحقق كاملاً',
+                                      );
+                                      return;
+                                    }
+                                    setSheetState(() {
+                                      isVerifying = true;
+                                      error = null;
+                                    });
+                                    try {
+                                      final profile = await _authRepository
+                                          .verifySignUpOtp(
+                                            phone: _fullPhone,
+                                            code: otpCode.trim(),
+                                          );
+                                      _registeredProfile = profile;
+                                      if (sheetContext.mounted) {
+                                        Navigator.pop(sheetContext, true);
+                                      }
+                                    } on AppAuthException catch (e) {
+                                      setSheetState(() {
+                                        isVerifying = false;
+                                        error = e.message;
+                                      });
+                                      otpKey.currentState?.clear();
+                                    }
+                                  },
+                          ),
+                          TextButton(
+                            onPressed: isVerifying
+                                ? null
+                                : () => Navigator.pop(sheetContext, false),
+                            child: const Text(
+                              'إلغاء',
+                              style: TextStyle(fontFamily: 'El Messiri'),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                  const SizedBox(height: 20),
-                  NeumorphicButton(
-                    label: 'تحقق',
-                    isLoading: isVerifying,
-                    onPressed: isVerifying
-                        ? null
-                        : () async {
-                            if (otpCode.trim().length < 4) {
-                              setSheetState(
-                                () => error = 'أدخل رمز التحقق كاملاً',
-                              );
-                              return;
-                            }
-                            setSheetState(() {
-                              isVerifying = true;
-                              error = null;
-                            });
-                            try {
-                              final profile = await _authRepository
-                                  .verifySignUpOtp(
-                                    phone: _fullPhone,
-                                    code: otpCode.trim(),
-                                  );
-                              _registeredProfile = profile;
-                              if (sheetContext.mounted) {
-                                Navigator.pop(sheetContext, true);
-                              }
-                            } on AppAuthException catch (e) {
-                              setSheetState(() {
-                                isVerifying = false;
-                                error = e.message;
-                              });
-                              otpKey.currentState?.clear();
-                            }
-                          },
                   ),
-                  TextButton(
-                    onPressed: isVerifying
-                        ? null
-                        : () => Navigator.pop(sheetContext, false),
-                    child: const Text(
-                      'إلغاء',
-                      style: TextStyle(fontFamily: 'El Messiri'),
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+                ),
+              );
+            },
+          );
+        },
+      ),
     );
     return result ?? false;
   }
