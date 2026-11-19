@@ -4,9 +4,14 @@ import '../constants/colors.dart';
 
 /// A row of single-digit boxes for entering an SMS verification code,
 /// styled as soft/neumorphic "pressed into the surface" tiles (matching the
-/// rest of this screen's look) instead of one plain text field. Typing a
-/// digit auto-advances focus to the next box; backspace on an empty box
-/// jumps back to the previous one - standard OTP-field behavior.
+/// rest of this screen's look).
+///
+/// The boxes are display-only: one invisible TextField laid over them holds
+/// the whole code. An earlier version used one TextField per box and moved
+/// focus to the next box after each digit, but phone keyboards (and Flutter
+/// web on mobile) don't reliably follow programmatic focus jumps - every
+/// digit kept landing in the first box. A single field also gets paste and
+/// the platform's SMS one-time-code suggestion for free.
 class OtpCodeInput extends StatefulWidget {
   final int length;
   final ValueChanged<String> onChanged;
@@ -24,134 +29,122 @@ class OtpCodeInput extends StatefulWidget {
 }
 
 class OtpCodeInputState extends State<OtpCodeInput> {
-  late final List<TextEditingController> _controllers;
-  late final List<FocusNode> _focusNodes;
+  final _controller = TextEditingController();
+  final _focusNode = FocusNode();
 
   @override
   void initState() {
     super.initState();
-    _controllers = List.generate(widget.length, (_) => TextEditingController());
-    _focusNodes = List.generate(widget.length, (_) => FocusNode());
+    _focusNode.addListener(() => setState(() {}));
   }
 
   @override
   void dispose() {
-    for (final c in _controllers) {
-      c.dispose();
-    }
-    for (final f in _focusNodes) {
-      f.dispose();
-    }
+    _controller.dispose();
+    _focusNode.dispose();
     super.dispose();
   }
 
-  /// Clears every box and returns focus to the first one - used after a
-  /// failed verification attempt so the captain can retype without having
-  /// to manually clear six boxes first.
+  /// Clears the code and refocuses the input - used after a failed
+  /// verification attempt so the captain can retype straight away.
   void clear() {
-    for (final c in _controllers) {
-      c.clear();
-    }
-    _focusNodes.first.requestFocus();
+    _controller.clear();
+    _focusNode.requestFocus();
+    setState(() {});
     widget.onChanged('');
   }
 
-  String get _code => _controllers.map((c) => c.text).join();
-
-  void _handleChanged(int index, String value) {
-    if (value.length > 1) {
-      // Pasted the whole code into one box - spread it across the rest.
-      final digits = value.split('').take(widget.length - index).toList();
-      for (var i = 0; i < digits.length; i++) {
-        _controllers[index + i].text = digits[i];
-      }
-      final nextIndex = (index + digits.length).clamp(0, widget.length - 1);
-      _focusNodes[nextIndex].requestFocus();
-    } else if (value.isNotEmpty && index < widget.length - 1) {
-      _focusNodes[index + 1].requestFocus();
-    }
-    widget.onChanged(_code);
-    if (_code.length == widget.length) {
-      widget.onCompleted?.call(_code);
+  void _handleChanged(String value) {
+    setState(() {});
+    widget.onChanged(value);
+    if (value.length == widget.length) {
+      widget.onCompleted?.call(value);
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: List.generate(widget.length, (index) {
-        return SizedBox(
-          width: 44,
-          height: 52,
-          // Must not reuse _focusNodes[index] here: the TextField below
-          // already owns it, and attaching one FocusNode to both a parent and
-          // its child makes the node its own ancestor - the focus tree then
-          // loops forever as soon as this sheet builds, hanging the app (ANR
-          // on Android, frozen tab on web). Key events from the focused
-          // TextField bubble up to this Focus without it needing focus itself.
-          child: Focus(
-            canRequestFocus: false,
-            skipTraversal: true,
-            onKeyEvent: (node, event) {
-              if (event is KeyDownEvent &&
-                  event.logicalKey == LogicalKeyboardKey.backspace &&
-                  _controllers[index].text.isEmpty &&
-                  index > 0) {
-                _focusNodes[index - 1].requestFocus();
-                _controllers[index - 1].clear();
-                widget.onChanged(_code);
-                return KeyEventResult.handled;
-              }
-              return KeyEventResult.ignored;
-            },
-            child: Container(
-              decoration: BoxDecoration(
-                color: AppColors.background,
-                borderRadius: BorderRadius.circular(14),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Colors.white,
-                    offset: Offset(-3, -3),
-                    blurRadius: 6,
+    final code = _controller.text;
+    final activeIndex =
+        _focusNode.hasFocus ? code.length.clamp(0, widget.length - 1) : -1;
+
+    // Codes read left-to-right even inside the app's RTL layout.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: SizedBox(
+        height: 52,
+        child: Stack(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: List.generate(widget.length, (index) {
+                final digit = index < code.length ? code[index] : '';
+                final highlighted = index == activeIndex || digit.isNotEmpty;
+                return Container(
+                  width: 44,
+                  height: 52,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.background,
+                    borderRadius: BorderRadius.circular(14),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Colors.white,
+                        offset: Offset(-3, -3),
+                        blurRadius: 6,
+                      ),
+                      BoxShadow(
+                        color: Color(0x33000000),
+                        offset: Offset(3, 3),
+                        blurRadius: 8,
+                      ),
+                    ],
+                    border: Border.all(
+                      color: highlighted ? AppColors.primary : Colors.transparent,
+                      width: index == activeIndex ? 2 : 1.5,
+                    ),
                   ),
-                  BoxShadow(
-                    color: Color(0x33000000),
-                    offset: Offset(3, 3),
-                    blurRadius: 8,
+                  child: Text(
+                    digit,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.darkText,
+                      fontFamily: 'El Messiri',
+                    ),
                   ),
-                ],
-                border: Border.all(
-                  color: _controllers[index].text.isEmpty
-                      ? Colors.transparent
-                      : AppColors.primary,
-                  width: 1.5,
+                );
+              }),
+            ),
+            // Invisible but still tappable: covering the boxes means a tap on
+            // any box focuses this field directly (a real user gesture, which
+            // mobile browsers require before they'll open the keyboard).
+            Positioned.fill(
+              child: Opacity(
+                opacity: 0,
+                alwaysIncludeSemantics: true,
+                child: TextField(
+                  controller: _controller,
+                  focusNode: _focusNode,
+                  autofocus: true,
+                  keyboardType: TextInputType.number,
+                  autofillHints: const [AutofillHints.oneTimeCode],
+                  maxLength: widget.length,
+                  showCursor: false,
+                  enableInteractiveSelection: false,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    counterText: '',
+                    border: InputBorder.none,
+                    contentPadding: EdgeInsets.zero,
+                  ),
+                  onChanged: _handleChanged,
                 ),
-              ),
-              child: TextField(
-                controller: _controllers[index],
-                focusNode: _focusNodes[index],
-                textAlign: TextAlign.center,
-                keyboardType: TextInputType.number,
-                maxLength: widget.length, // allows pasting the full code
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: AppColors.darkText,
-                  fontFamily: 'El Messiri',
-                ),
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                decoration: const InputDecoration(
-                  counterText: '',
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.zero,
-                ),
-                onChanged: (value) => _handleChanged(index, value),
               ),
             ),
-          ),
-        );
-      }),
+          ],
+        ),
+      ),
     );
   }
 }
