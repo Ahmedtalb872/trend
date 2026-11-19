@@ -13,11 +13,23 @@ class AppLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // logo.png is a ~1000px source image; without cacheWidth, Flutter
+    // decodes it at full resolution and keeps that raster in the image
+    // cache the first time any AppLogo loads, no matter how small it's
+    // actually drawn here - this widget is used all over the app (auth
+    // screens, headers, ...), so that decode/memory cost was being paid
+    // repeatedly for a badge that's almost always under 120px on screen.
+    final pixelWidth = (width * MediaQuery.devicePixelRatioOf(context)).round();
     return ClipOval(
       child: SizedBox(
         width: width,
         height: width,
-        child: Image.asset('assets/images/logo.png', fit: BoxFit.cover),
+        child: Image.asset(
+          'assets/images/logo.png',
+          fit: BoxFit.cover,
+          cacheWidth: pixelWidth,
+          cacheHeight: pixelWidth,
+        ),
       ),
     );
   }
