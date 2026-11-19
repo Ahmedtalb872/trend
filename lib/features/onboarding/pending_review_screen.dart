@@ -116,152 +116,235 @@ class _PendingReviewScreenState extends State<PendingReviewScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final statusColor = _isRejected ? AppColors.error : AppColors.warning;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
+          padding: const EdgeInsets.fromLTRB(20, 32, 20, 24),
           child: Column(
             children: [
-              const SizedBox(height: 40),
               Container(
-                padding: const EdgeInsets.all(24),
+                width: 112,
+                height: 112,
                 decoration: BoxDecoration(
-                  color: (_isRejected ? AppColors.error : AppColors.warning)
-                      .withOpacity(0.1),
                   shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [
+                      statusColor.withOpacity(0.18),
+                      statusColor.withOpacity(0.04),
+                    ],
+                  ),
                 ),
-                child: Icon(
-                  _isRejected
-                      ? Icons.error_outline_rounded
-                      : Icons.hourglass_top_rounded,
-                  color: _isRejected ? AppColors.error : AppColors.warning,
-                  size: 72,
+                child: Center(
+                  child: Container(
+                    width: 84,
+                    height: 84,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white,
+                      boxShadow: [
+                        BoxShadow(
+                          color: statusColor.withOpacity(0.25),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Icon(
+                      _isRejected
+                          ? Icons.error_outline_rounded
+                          : Icons.hourglass_top_rounded,
+                      color: statusColor,
+                      size: 42,
+                    ),
+                  ),
                 ),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: 24),
               Text(
-                _isRejected ? 'طلبك مرفوض حاليًا' : 'جاري تأكد من حسابك',
+                _isRejected ? 'طلبك مرفوض حاليًا' : 'جاري تأكيد حسابك',
                 style: const TextStyle(
-                  fontSize: 22,
+                  fontSize: 21,
                   fontWeight: FontWeight.bold,
                   color: AppColors.darkText,
                   fontFamily: 'El Messiri',
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(
                 _isRejected
                     ? 'راجع ملاحظة الإدارة أدناه، صحّح المشكلة، ثم اطلب تحديث الحالة.'
                     : 'فريقنا يراجع بياناتك ومستنداتك الآن. ستتمكن من الدخول للتطبيق فور تفعيل حسابك من الإدارة.',
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 14,
+                  fontSize: 13.5,
                   color: AppColors.secondaryText,
                   fontFamily: 'El Messiri',
+                  height: 1.5,
                 ),
               ),
               if (!_isRejected) ...[
-                const SizedBox(height: 20),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 14,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withOpacity(0.1),
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: const Text(
-                    'نرحب بك كابتن بيننا! أنت على بعد خطوة من الانضمام لأسرة Trend Ride، أكمل ملفك معنا وترقب التفعيل.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primaryDark,
-                      fontFamily: 'El Messiri',
-                    ),
-                  ),
-                ),
-              ],
-              if (_isRejected &&
-                  _rejectionReason != null &&
-                  _rejectionReason!.isNotEmpty) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 22),
                 Container(
                   width: double.infinity,
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: AppColors.error.withOpacity(0.08),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: AppColors.error.withOpacity(0.3)),
+                    color: AppColors.primary.withOpacity(0.08),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.primary.withOpacity(0.2)),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Row(
                     children: [
-                      const Text(
-                        'ملاحظة الإدارة',
-                        style: TextStyle(
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                          color: AppColors.error,
-                          fontFamily: 'El Messiri',
-                        ),
+                      const Icon(
+                        Icons.emoji_people_rounded,
+                        color: AppColors.primaryDark,
+                        size: 26,
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _rejectionReason!,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: AppColors.darkText,
-                          fontFamily: 'El Messiri',
+                      const SizedBox(width: 12),
+                      const Expanded(
+                        child: Text(
+                          'نرحب بك كابتن بيننا! أنت على بعد خطوة من الانضمام لأسرة Trend Ride، أكمل ملفك معنا وترقب التفعيل.',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primaryDark,
+                            fontFamily: 'El Messiri',
+                            height: 1.4,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
               ],
-              const SizedBox(height: 40),
-              ElevatedButton.icon(
-                onPressed: _isChecking ? null : _checkStatus,
-                icon: _isChecking
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
+              if (_isRejected &&
+                  _rejectionReason != null &&
+                  _rejectionReason!.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.error.withOpacity(0.06),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: AppColors.error.withOpacity(0.25)),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: const [
+                          Icon(Icons.info_outline_rounded,
+                              color: AppColors.error, size: 18),
+                          SizedBox(width: 6),
+                          Text(
+                            'ملاحظة الإدارة',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: AppColors.error,
+                              fontFamily: 'El Messiri',
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _rejectionReason!,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: AppColors.darkText,
+                          fontFamily: 'El Messiri',
+                          height: 1.5,
                         ),
-                      )
-                    : const Icon(Icons.refresh_rounded),
-                label: const Text('تحديث الحالة'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  await Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (context) => const CaptainEditInfoScreen(),
-                    ),
-                  );
-                  _checkStatus(silent: true);
-                },
-                icon: const Icon(Icons.edit_rounded),
-                label: const Text('تعديل المعلومات والمستندات'),
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: () => WhatsAppSupport.contactSupport(
-                  message: 'السلام عليكم، تأخر تفعيل حساب الكابتن الخاص بي.',
+                      ),
+                    ],
+                  ),
                 ),
-                icon: const Icon(Icons.chat_rounded),
-                label: const Text('تأخر التفعيل؟ تواصل معنا على واتساب'),
+              ],
+              const SizedBox(height: 32),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: ElevatedButton.icon(
+                  onPressed: _isChecking ? null : _checkStatus,
+                  style: ElevatedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  icon: _isChecking
+                      ? const SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.refresh_rounded),
+                  label: const Text(
+                    'تحديث الحالة',
+                    style: TextStyle(fontFamily: 'El Messiri', fontWeight: FontWeight.bold),
+                  ),
+                ),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton.icon(
+                  onPressed: () async {
+                    await Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => const CaptainEditInfoScreen(),
+                      ),
+                    );
+                    _checkStatus(silent: true);
+                  },
+                  style: OutlinedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                  icon: const Icon(Icons.edit_rounded, color: AppColors.darkText),
+                  label: const Text(
+                    'تعديل المعلومات والمستندات',
+                    style: TextStyle(fontFamily: 'El Messiri', color: AppColors.darkText, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton.icon(
+                  onPressed: () => WhatsAppSupport.contactSupport(
+                    message: 'السلام عليكم، تأخر تفعيل حساب الكابتن الخاص بي.',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    side: const BorderSide(color: AppColors.success),
+                    foregroundColor: AppColors.success,
+                  ),
+                  icon: const Icon(Icons.chat_rounded, color: AppColors.success),
+                  label: const Text(
+                    'تأخر التفعيل؟ تواصل معنا على واتساب',
+                    style: TextStyle(fontFamily: 'El Messiri', color: AppColors.success, fontWeight: FontWeight.bold),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
               TextButton(
                 onPressed: _logout,
-                child: const Text('تسجيل الخروج'),
+                child: const Text(
+                  'تسجيل الخروج',
+                  style: TextStyle(fontFamily: 'El Messiri', color: AppColors.secondaryText),
+                ),
               ),
             ],
           ),

@@ -4,7 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 /// captain might be stuck waiting (e.g. account under review) and needs a
 /// human to reach out to.
 class WhatsAppSupport {
-  static const String supportPhone = '22220522064';
+  static const String supportPhone = '22226262020';
 
   static Future<bool> contactSupport({String? message}) async {
     final query = message != null
