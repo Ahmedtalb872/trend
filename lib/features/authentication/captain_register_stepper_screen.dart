@@ -125,6 +125,16 @@ class _CaptainRegisterStepperScreenState
   }
 
   Future<void> _sendOtpAndVerify() async {
+    // Dismiss the keyboard before starting the request and opening the OTP
+    // sheet below it. Leaving a field focused (and the IME open) across a
+    // showModalBottomSheet call invites exactly the kind of input/focus
+    // contention with the system keyboard - and on some devices, Samsung's
+    // keyboard/autofill (Samsung Pass offering to save the just-typed
+    // password) - that can stall the main thread long enough for Android
+    // to show its own "app isn't responding" dialog, which looks identical
+    // to a genuine app freeze from the captain's side.
+    FocusManager.instance.primaryFocus?.unfocus();
+    TextInput.finishAutofillContext();
     setState(() => _isSubmitting = true);
     try {
       await _authRepository.signUpWithPassword(
