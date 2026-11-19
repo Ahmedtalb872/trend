@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import '../../core/constants/colors.dart';
@@ -94,8 +95,14 @@ class _PermissionsScreenState extends State<PermissionsScreen>
     }
   }
 
+  // permission_handler's web plugin only implements the generic location
+  // permission - asking it for locationWhenInUse throws, so on web the
+  // button silently did nothing.
+  static final _locationPermission =
+      kIsWeb ? Permission.location : Permission.locationWhenInUse;
+
   Future<void> _refreshStatuses() async {
-    final location = await _safeStatus(Permission.locationWhenInUse);
+    final location = await _safeStatus(_locationPermission);
     final notification = await _safeStatus(Permission.notification);
     final overlayGranted = await TripOverlay.hasPermission();
     if (!mounted) return;
@@ -107,7 +114,7 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   }
 
   Future<void> _requestLocation() async {
-    final status = await _safeRequest(Permission.locationWhenInUse);
+    final status = await _safeRequest(_locationPermission);
     if (!mounted) return;
     setState(() => _locationStatus = status);
     if (status.isPermanentlyDenied) _showOpenSettingsSnack();
@@ -143,6 +150,20 @@ class _PermissionsScreenState extends State<PermissionsScreen>
   }
 
   void _showOpenSettingsSnack() {
+    // A web page can't open the phone's settings; the permission is reset
+    // from the browser's own site settings instead.
+    if (kIsWeb) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'المتصفح يمنع هذه الصلاحية. اضغط على أيقونة القفل بجانب رابط الموقع في الأعلى، ثم اسمح بالموقع وأعد تحميل الصفحة.',
+            style: TextStyle(fontFamily: 'El Messiri'),
+          ),
+          duration: Duration(seconds: 8),
+        ),
+      );
+      return;
+    }
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Text(
