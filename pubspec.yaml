@@ -101,8 +101,11 @@ flutter_launcher_icons:
 flutter_native_splash:
   color: "#ffffff"
   image: assets/images/logo_splash.png
+  # Android 12+ shows this through a circular mask that only keeps a
+  # 640px-diameter circle of the 960px image - the badge is pre-shrunk to
+  # fit inside it, otherwise the mask cuts through the logo's ring/text.
   android_12:
-    image: assets/images/logo_icon.png
+    image: assets/images/splash_android12.png
     icon_background_color: "#ffffff"
     color: "#ffffff"
   web: false
@@ -126,10 +129,7 @@ flutter:
   generate: true
 
   assets:
-    - assets/images/logo.jpg
     - assets/images/logo.png
-    - assets/images/logo_splash.png
-    - assets/images/logo_icon.png
     - assets/images/bankily_logo_transparent.png
     - assets/images/splash_hero.png
     - assets/sounds/new_trip_chime.wav
