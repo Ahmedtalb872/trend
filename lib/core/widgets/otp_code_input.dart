@@ -84,9 +84,16 @@ class OtpCodeInputState extends State<OtpCodeInput> {
         return SizedBox(
           width: 44,
           height: 52,
-          child: KeyboardListener(
-            focusNode: _focusNodes[index],
-            onKeyEvent: (event) {
+          // Must not reuse _focusNodes[index] here: the TextField below
+          // already owns it, and attaching one FocusNode to both a parent and
+          // its child makes the node its own ancestor - the focus tree then
+          // loops forever as soon as this sheet builds, hanging the app (ANR
+          // on Android, frozen tab on web). Key events from the focused
+          // TextField bubble up to this Focus without it needing focus itself.
+          child: Focus(
+            canRequestFocus: false,
+            skipTraversal: true,
+            onKeyEvent: (node, event) {
               if (event is KeyDownEvent &&
                   event.logicalKey == LogicalKeyboardKey.backspace &&
                   _controllers[index].text.isEmpty &&
@@ -94,7 +101,9 @@ class OtpCodeInputState extends State<OtpCodeInput> {
                 _focusNodes[index - 1].requestFocus();
                 _controllers[index - 1].clear();
                 widget.onChanged(_code);
+                return KeyEventResult.handled;
               }
+              return KeyEventResult.ignored;
             },
             child: Container(
               decoration: BoxDecoration(
