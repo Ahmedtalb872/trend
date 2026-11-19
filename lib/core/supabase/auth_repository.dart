@@ -533,6 +533,11 @@ class AuthRepository {
     if (msg.contains('invalid phone')) {
       return 'رقم الهاتف غير صحيح.';
     }
+    // Supabase's Send SMS hook (the custom SMS provider) failed - surfaces
+    // as raw JSON like "status code returned from hook: 502".
+    if (msg.contains('hook') || msg.contains('error sending')) {
+      return 'تعذر إرسال رمز التحقق حاليًا بسبب عطل في خدمة الرسائل، حاول مرة أخرى بعد قليل.';
+    }
     if (msg.contains('invalid login credentials')) {
       return 'رقم الهاتف أو كلمة المرور غير صحيحة.';
     }
