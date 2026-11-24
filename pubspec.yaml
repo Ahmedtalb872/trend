@@ -85,6 +85,13 @@ dev_dependencies:
 flutter_launcher_icons:
   image_path: "assets/images/logo.jpg"
   android: true
+  # Android 8+ adaptive icon: the round badge sized to sit inside the
+  # launcher's mask, on its own dark background color - without this,
+  # launchers shrink the legacy square icon inside a white frame.
+  adaptive_icon_background: "#000B05"
+  adaptive_icon_foreground: "assets/images/icon_foreground.png"
+  # icon_foreground.png is already padded to fit the mask.
+  adaptive_icon_foreground_inset: 0
   ios: true
   web:
     generate: true
