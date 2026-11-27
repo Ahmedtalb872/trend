@@ -1,6 +1,6 @@
 {
-    "name": "Trend",
-    "short_name": "Trend",
+    "name": "Trend Ride Driver",
+    "short_name": "Trend Ride Driver",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#ffffff",

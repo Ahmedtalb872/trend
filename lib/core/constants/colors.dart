@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 class AppColors {
-  // Brand colors sampled from the current Trend logo (a neon
+  // Brand colors sampled from the current Trend Ride Driver logo (a neon
   // green ring + gold "TAXI"/"Ride" accents on a near-black circular
   // badge) - primary is the logo's vivid neon green, primaryDark a deeper
   // shade of it for text/borders/icons sitting on white backgrounds where
