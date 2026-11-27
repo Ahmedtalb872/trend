@@ -31,7 +31,7 @@ class _CaptainEditInfoScreenState extends State<CaptainEditInfoScreen> {
   final _addressController = TextEditingController();
   final _dobController = TextEditingController();
 
-  String _vehicleCategory = 'car';
+  String? _vehicleCategory;
   String _carType = 'economy';
   final _carBrandController = TextEditingController();
   final _carModelController = TextEditingController();
@@ -89,9 +89,16 @@ class _CaptainEditInfoScreenState extends State<CaptainEditInfoScreen> {
         _selectedCity = captain['city'] as String? ?? 'نواكشوط';
         _addressController.text = captain['address'] as String? ?? '';
         _dobController.text = captain['date_of_birth'] as String? ?? '';
-        final vehicleType = captain['vehicle_type'] as String? ?? 'economy';
-        _vehicleCategory = vehicleType == 'motorcycle' ? 'motorcycle' : 'car';
-        _carType = _vehicleCategory == 'car' ? vehicleType : 'economy';
+        final vehicleType = captain['vehicle_type'] as String?;
+        const carTypes = {'economy', 'comfort', 'family'};
+        if (vehicleType == 'motorcycle') {
+          _vehicleCategory = 'motorcycle';
+        } else if (carTypes.contains(vehicleType)) {
+          _vehicleCategory = 'car';
+          _carType = vehicleType!;
+        } else {
+          _vehicleCategory = null;
+        }
         _carBrandController.text = captain['vehicle_brand'] as String? ?? '';
         _carModelController.text = captain['vehicle_model'] as String? ?? '';
         _carYearController.text =
@@ -120,6 +127,10 @@ class _CaptainEditInfoScreenState extends State<CaptainEditInfoScreen> {
     if (userId == null) return;
     if (_nameController.text.trim().isEmpty) {
       setState(() => _errorText = 'الرجاء إدخال الاسم الكامل');
+      return;
+    }
+    if (_vehicleCategory == null) {
+      setState(() => _errorText = 'الرجاء اختيار نوع مركبتك (سيارة أو دراجة نارية)');
       return;
     }
     setState(() {
