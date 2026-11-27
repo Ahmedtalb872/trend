@@ -50,8 +50,18 @@ class _CaptainEditInfoScreenState extends State<CaptainEditInfoScreen> {
   Map<String, Map<String, dynamic>> _docDataByKey = {};
   String? _uploadingDoc;
   String? _accountRejectionReason;
+  bool _isApproved = false;
+  String? _savedVehicleType;
+  String? _pendingVehicleType;
 
   bool get _isMotorcycle => _vehicleCategory == 'motorcycle';
+
+  String _vehicleLabel(String type) => switch (type) {
+        'motorcycle' => 'دراجة نارية',
+        'comfort' => 'سيارة مريحة',
+        'family' => 'سيارة عائلية',
+        _ => 'سيارة اقتصادية',
+      };
 
   @override
   void initState() {
@@ -99,6 +109,9 @@ class _CaptainEditInfoScreenState extends State<CaptainEditInfoScreen> {
         } else {
           _vehicleCategory = null;
         }
+        _isApproved = captain['status'] == 'approved';
+        _savedVehicleType = captain['vehicle_type'] as String?;
+        _pendingVehicleType = captain['pending_vehicle_type'] as String?;
         _carBrandController.text = captain['vehicle_brand'] as String? ?? '';
         _carModelController.text = captain['vehicle_model'] as String? ?? '';
         _carYearController.text =
@@ -166,11 +179,20 @@ class _CaptainEditInfoScreenState extends State<CaptainEditInfoScreen> {
       if (!mounted) return;
       final provider = Provider.of<AppStateProvider>(context, listen: false);
       provider.updateCaptainDisplayName(_nameController.text.trim());
-      provider.updateVehicleCategoryLocally(vehicleType);
+      final changingVehicle = _isApproved &&
+          _savedVehicleType != null &&
+          vehicleType != _savedVehicleType;
+      if (changingVehicle) {
+        _pendingVehicleType = vehicleType;
+      } else {
+        provider.updateVehicleCategoryLocally(vehicleType);
+      }
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'تم حفظ التعديلات بنجاح.',
+            changingVehicle
+                ? 'تم إرسال طلب تغيير نوع المركبة، وسيُطبَّق بعد موافقة الإدارة.'
+                : 'تم حفظ التعديلات بنجاح.',
             style: TextStyle(fontFamily: 'El Messiri'),
           ),
           backgroundColor: AppColors.success,
@@ -389,6 +411,13 @@ class _CaptainEditInfoScreenState extends State<CaptainEditInfoScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    if (_pendingVehicleType != null) ...[
+                      _buildNoticeBanner(
+                        'طلب تغيير نوع المركبة',
+                        'بانتظار موافقة الإدارة على التغيير إلى: ${_vehicleLabel(_pendingVehicleType!)}',
+                      ),
+                      const SizedBox(height: 12),
+                    ],
                     IntrinsicHeight(
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
