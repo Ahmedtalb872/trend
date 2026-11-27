@@ -282,7 +282,7 @@ class _SplashScreenState extends State<SplashScreen>
                     position: _wordmarkSlide,
                     child: Builder(
                       builder: (context) {
-                        const fullText = 'Trend Ride Driver';
+                        const fullText = 'Trend';
                         final visibleCount =
                             (_wordmarkCharProgress.value * fullText.length)
                                 .ceil()
