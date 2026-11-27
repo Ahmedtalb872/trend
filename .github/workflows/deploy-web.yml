@@ -46,7 +46,7 @@ jobs:
           EOF
 
       - name: Build web release
-        run: flutter build web --release --dart-define-from-file=env.json --base-href /aihoudhoud/
+        run: flutter build web --release --dart-define-from-file=env.json --base-href /trend/
 
       - uses: actions/configure-pages@v5
         with:
